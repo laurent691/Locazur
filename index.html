@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<title>Rentabilité Location</title>
+<meta name="theme-color" content="#143f52" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Rentabilité" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<link rel="icon" href="icon-192.png" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  :root{
+    --ink:#15222c; --paper:#f4f6f5; --card:#fff; --line:#e3e7e4; --muted:#6b7a82;
+    --azur:#1f6e8c; --azur-deep:#143f52; --gold:#c9a227;
+    --green:#2e7d52; --red:#b3463f; --warn:#9a6a12;
+    --radius:14px; --shadow:0 1px 3px rgba(20,40,55,.07);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--paper)}
+  body{font-family:'Inter',system-ui,sans-serif;color:var(--ink)}
+  button{font-family:inherit}
+  .app{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px 92px}
+  .loading{padding:60px;text-align:center;color:var(--muted)}
+  h1,h2{font-family:'Archivo',sans-serif;margin:0}
+  .head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:14px}
+  .eyebrow{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700}
+  .head h1{font-size:24px;font-weight:800;color:var(--azur-deep)}
+  .head-right{display:flex;align-items:center;gap:8px}
+  .inp-year{width:84px;font-weight:600}
+  .save{color:var(--muted);font-size:12px;min-width:20px;text-align:center;display:flex;align-items:center;gap:3px}.save.ok{color:var(--green)}
+  main{display:flex;flex-direction:column;gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+  .card h2{font-size:15px;font-weight:700;color:var(--azur-deep);margin-bottom:12px}
+  .card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .card-head h2{margin:0}
+  .welcome{border-left:4px solid var(--gold)} .welcome p{font-size:14px;line-height:1.5;margin:8px 0 14px}
+  .kpi-hero{background:linear-gradient(135deg,var(--azur-deep),var(--azur));color:#fff;border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+  .kpi-hero.small{padding:16px}
+  .hero-label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;opacity:.85;font-weight:600}
+  .hero-value{font-family:'Archivo';font-size:36px;font-weight:800;margin:4px 0 8px}
+  .kpi-hero.small .hero-value{font-size:28px}
+  .hero-value.pos{color:#a8e6c4}.hero-value.neg{color:#ffb3ab}
+  .hero-row{display:flex;gap:16px;font-size:12.5px;opacity:.9;flex-wrap:wrap}
+  .hero-row span{display:flex;align-items:center;gap:5px}
+  .kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow)}
+  .kpi-top{display:flex;align-items:center;gap:5px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+  .kpi-value{font-family:'Archivo';font-size:21px;font-weight:700;margin-top:3px}
+  .kpi-sub{font-size:11.5px;color:var(--muted);margin-top:1px}
+  .kpi-blue .kpi-value{color:var(--azur)}.kpi-green .kpi-value{color:var(--green)}
+  .kpi-red .kpi-value{color:var(--red)}.kpi-warn .kpi-value{color:var(--warn)}
+  .chart{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;align-items:end}
+  .ch-col{display:flex;flex-direction:column;align-items:center;gap:3px}
+  .ch-zone{height:90px;width:100%;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(180deg,transparent 94%,var(--line) 94%)}
+  .ch-bar{width:64%;min-height:2px;background:linear-gradient(180deg,var(--azur),var(--azur-deep));border-radius:3px 3px 0 0}
+  .ch-mois{font-size:10.5px;font-weight:600;color:var(--muted)}
+  .legend{font-size:11px;color:var(--muted);margin-top:8px}
+  .lines{list-style:none;margin:0;padding:0}
+  .lines li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+  .lines li:last-child{border-bottom:none}
+  .lines li.total{font-weight:700;border-top:2px solid var(--ink)}
+  .lines li.warn{background:#fdf6ec;margin:0 -8px;padding:9px 8px;border-radius:8px}
+  .alert{display:flex;align-items:center;gap:8px;color:var(--warn);font-weight:600;font-size:13.5px;cursor:pointer;border-left:4px solid var(--warn);text-align:left;width:100%}
+  .field{display:flex;flex-direction:column;gap:4px}
+  .f-label{font-size:12.5px;font-weight:600}
+  .f-hint{font-size:11.5px;color:var(--muted);line-height:1.4}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  .form-grid .field.full{grid-column:1/-1}
+  .inp{font:500 16px 'Inter',sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);width:100%;-webkit-appearance:none}
+  .inp:focus-visible{outline:2px solid var(--azur);outline-offset:1px}
+  .inp-mini{width:auto;padding:5px 8px;font-size:13px}
+  .row-inline{display:flex;align-items:center;gap:8px}
+  .mb{margin-bottom:8px}
+  .grow{flex:1;min-width:0}
+  .suffix{font-size:12px;color:var(--muted);white-space:nowrap}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:600 14px 'Inter';padding:11px 16px;border-radius:11px;border:1px solid var(--azur);background:#fff;color:var(--azur);cursor:pointer}
+  .btn:disabled{opacity:.45;cursor:default}
+  .btn-primary{background:var(--azur);color:#fff;border-color:var(--azur)}
+  .btn-primary:not(:disabled):active{background:var(--azur-deep)}
+  .btn-danger{border-color:var(--red);color:var(--red)}
+  .btn-ghost{border-color:var(--line);color:var(--muted)}
+  .btn-block{width:100%}
+  .btn-mini{padding:8px 12px;font-size:12.5px}
+  .icon-btn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--azur);cursor:pointer;flex-shrink:0}
+  .icon-btn.danger{color:var(--red)}
+  .empty{color:var(--muted);font-size:13.5px;line-height:1.5;text-align:center;padding:10px}
+  .muted{color:var(--muted)}
+  .cards-list{display:flex;flex-direction:column;gap:8px}
+  .resa-card{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:13px 14px;cursor:pointer;text-align:left;box-shadow:var(--shadow);width:100%}
+  .resa-left{flex:1;min-width:0}
+  .resa-date{font-family:'Archivo';font-weight:700;font-size:15px}
+  .resa-info{font-size:12px;color:var(--muted);margin-top:1px}
+  .resa-right{text-align:right}
+  .resa-prix{font-weight:700;font-size:15px}
+  .resa-net{font-size:11.5px;color:var(--green)}
+  .resa-pen{color:var(--line)}
+  .seg{display:flex;background:#e8ecea;border-radius:11px;padding:3px;gap:3px}
+  .seg-btn{flex:1;border:none;background:none;padding:9px 6px;border-radius:9px;font:600 13px 'Inter';color:var(--muted);cursor:pointer}
+  .seg-btn.on{background:#fff;color:var(--azur-deep);box-shadow:var(--shadow)}
+  .bottom-nav{position:fixed;bottom:0;left:0;right:0;max-width:560px;margin:0 auto;display:flex;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:none;background:none;color:var(--muted);font:600 10.5px 'Inter';padding:6px 2px;cursor:pointer}
+  .nav-btn.on{color:var(--azur-deep)}
+  .sheet-bg{position:fixed;inset:0;background:rgba(15,30,40,.45);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+  .sheet{background:var(--paper);border-radius:18px 18px 0 0;width:100%;max-width:560px;max-height:88vh;display:flex;flex-direction:column}
+  .sheet-head{display:flex;justify-content:space-between;align-items:center;padding:16px 18px 8px}
+  .sheet-head h2{font-size:17px;color:var(--azur-deep)}
+  .sheet-body{padding:8px 18px;overflow-y:auto}
+  .sheet-foot{display:flex;gap:10px;padding:12px 18px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+  .sheet-foot .grow{flex:1}
+  @media(min-width:561px){.sheet-bg{align-items:center}.sheet{border-radius:18px;max-height:80vh}}
+  @media(prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease}.ch-bar{transition:height .3s}}
+  @keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:translateY(0);opacity:1}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useMemo } = React;
+
+// ————— Icônes (SVG inline) —————
+const I = (path, extra) => (p) => (
+  <svg width={p.size||22} height={p.size||22} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth||1.9} strokeLinecap="round" strokeLinejoin="round" className={p.className}>{path}{extra}</svg>
+);
+const Home = I(<><path d="M3 9.5 12 3l9 6.5"/><path d="M5 10v10h14V10"/></>);
+const Cal  = I(<><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9h18M8 2.5v4M16 2.5v4"/></>);
+const Wallet = I(<><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14h2"/></>);
+const Sofa = I(<><path d="M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3"/><path d="M2 12a2 2 0 0 1 2 2v3h16v-3a2 2 0 0 1 2-2 2 2 0 0 0-2-2 2 2 0 0 0-2 2v1H6v-1a2 2 0 0 0-2-2 2 2 0 0 0-2 2Z"/><path d="M5 17v2M19 17v2"/></>);
+const Plus = I(<path d="M12 5v14M5 12h14"/>);
+const X = I(<path d="M18 6 6 18M6 6l12 12"/>);
+const Pencil = I(<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>);
+const Download = I(<><path d="M12 3v12M7 11l5 4 5-4"/><path d="M5 21h14"/></>);
+const Chevron = I(<path d="m9 6 6 6-6 6"/>);
+const TUp = I(<path d="m3 17 6-6 4 4 8-8"/>);
+const TDown = I(<path d="m3 7 6 6 4-4 8 8"/>);
+const Alert = I(<><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></>);
+const Check = I(<path d="m5 12 5 5L20 7"/>);
+
+// ————— Utilitaires —————
+const eur = (n) => (isNaN(n)?0:n).toLocaleString("fr-FR",{style:"currency",currency:"EUR",maximumFractionDigits:0});
+const eur2 = (n) => (isNaN(n)?0:n).toLocaleString("fr-FR",{style:"currency",currency:"EUR",minimumFractionDigits:2,maximumFractionDigits:2});
+const pct = (n) => (isNaN(n)||!isFinite(n))?"—":n.toLocaleString("fr-FR",{maximumFractionDigits:1})+" %";
+const uid = () => Math.random().toString(36).slice(2,9);
+const MOIS = ["Jan","Fév","Mar","Avr","Mai","Juin","Juil","Août","Sep","Oct","Nov","Déc"];
+const today = () => new Date().toISOString().slice(0,10);
+
+const DEFAULT = {
+  achat:{prixAchat:0,fraisNotaire:0,fraisAgence:0,travaux:0,autres:0},
+  meubles:[],
+  abonnements:[
+    {id:uid(),nom:"EDF (électricité)",montant:0},
+    {id:uid(),nom:"Fibre / Internet",montant:0},
+    {id:uid(),nom:"Netflix",montant:0},
+  ],
+  copro:{chargesAnnuelles:0,taxeFonciere:0,assurance:0},
+  params:{tauxTaxeSejour:5,plafondTaxe:4.6,commissions:{Airbnb:3,Booking:15,Abritel:8,Direct:0}},
+  reservations:[], consommables:[], inventaire:[],
+};
+const KEY = "rentab-airbnb-v1";
+
+// Persistance locale (sur l'appareil)
+const load = () => { try { const r = localStorage.getItem(KEY); return r ? {...DEFAULT, ...JSON.parse(r)} : DEFAULT; } catch(e){ return DEFAULT; } };
+const store = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch(e){ return false; } };
+
+// ————— Composants de base —————
+const Field = ({label,hint,full,children}) => (
+  <label className={"field"+(full||hint?" full":"")}>
+    <span className="f-label">{label}</span>{children}
+    {hint && <span className="f-hint">{hint}</span>}
+  </label>
+);
+const Num = ({value,onChange,...p}) => (
+  <input type="number" inputMode="decimal" className="inp" min="0"
+    value={value===0||value?value:""} onChange={(e)=>onChange(e.target.value===""?0:parseFloat(e.target.value))} {...p}/>
+);
+const Kpi = ({label,value,sub,tone,icon}) => (
+  <div className={"kpi"+(tone?" kpi-"+tone:"")}>
+    <div className="kpi-top">{icon}<span>{label}</span></div>
+    <div className="kpi-value">{value}</div>
+    {sub && <div className="kpi-sub">{sub}</div>}
+  </div>
+);
+const Sheet = ({title,onClose,children,footer}) => (
+  <div className="sheet-bg" onClick={onClose}>
+    <div className="sheet" onClick={(e)=>e.stopPropagation()}>
+      <div className="sheet-head"><h2>{title}</h2><button className="icon-btn" onClick={onClose} aria-label="Fermer"><X size={20}/></button></div>
+      <div className="sheet-body">{children}</div>
+      {footer && <div className="sheet-foot">{footer}</div>}
+    </div>
+  </div>
+);
+const Seg = ({options,value,onChange}) => (
+  <div className="seg">{options.map(([k,l])=>(
+    <button key={k} className={"seg-btn"+(value===k?" on":"")} onClick={()=>onChange(k)}>{l}</button>
+  ))}</div>
+);
+
+// ————— App —————
+function App(){
+  const [data,setData] = useState(load());
+  const [tab,setTab] = useState("accueil");
+  const [saved,setSaved] = useState(true);
+  const annee = new Date().getFullYear();
+  const [anneeVue,setAnneeVue] = useState(annee);
+
+  useEffect(()=>{
+    setSaved(false);
+    const t = setTimeout(()=>{ store(data); setSaved(true); }, 400);
+    return ()=>clearTimeout(t);
+  },[data]);
+
+  const up = (patch)=> setData((d)=>({...d,...patch}));
+
+  const calc = useMemo(()=>{
+    const meublesTotal = data.meubles.reduce((s,m)=>s+(m.prix||0),0);
+    const investissement = (data.achat.prixAchat||0)+(data.achat.fraisNotaire||0)+(data.achat.fraisAgence||0)+(data.achat.travaux||0)+(data.achat.autres||0)+meublesTotal;
+    const abosMensuel = data.abonnements.reduce((s,a)=>s+(a.montant||0),0);
+    const chargesFixesAn = abosMensuel*12+(data.copro.chargesAnnuelles||0)+(data.copro.taxeFonciere||0)+(data.copro.assurance||0);
+    const resas = data.reservations.filter((r)=>r.dateArrivee && new Date(r.dateArrivee).getFullYear()===anneeVue);
+    const nuits = resas.reduce((s,r)=>s+(r.nuits||0),0);
+    const revenusBruts = resas.reduce((s,r)=>s+(r.prixTotal||0),0);
+    const commissions = resas.reduce((s,r)=>s+(r.commission||0),0);
+    const taxesSejour = resas.reduce((s,r)=>s+(r.taxeSejour||0),0);
+    const menage = resas.reduce((s,r)=>s+(r.menage||0),0);
+    const conso = data.consommables.filter((c)=>!c.date||new Date(c.date).getFullYear()===anneeVue).reduce((s,c)=>s+(c.prix||0),0);
+    const joursAnnee = anneeVue%4===0?366:365;
+    const now = new Date();
+    const joursEcoules = anneeVue<now.getFullYear()?joursAnnee:anneeVue>now.getFullYear()?0:Math.ceil((now-new Date(anneeVue,0,1))/86400000);
+    const remplissage = (nuits/joursAnnee)*100;
+    const remplissageEcoule = joursEcoules>0?(nuits/joursEcoules)*100:0;
+    const chargesTotales = chargesFixesAn+commissions+menage+conso;
+    const net = revenusBruts-chargesTotales;
+    const parMois = MOIS.map(()=>({nuits:0,ca:0}));
+    resas.forEach((r)=>{const m=new Date(r.dateArrivee).getMonth();parMois[m].nuits+=r.nuits||0;parMois[m].ca+=r.prixTotal||0;});
+    return {meublesTotal,investissement,abosMensuel,chargesFixesAn,nuits,revenusBruts,commissions,taxesSejour,menage,conso,
+      remplissage,remplissageEcoule,chargesTotales,net,rentaBrute:(revenusBruts/investissement)*100,rentaNette:(net/investissement)*100,
+      prixNuit:nuits>0?revenusBruts/nuits:0,parMois,nbResas:resas.length};
+  },[data,anneeVue]);
+
+  const NAV = [["accueil","Accueil",Home],["resas","Réservations",Cal],["finances","Finances",Wallet],["logement","Logement",Sofa]];
+  const titre = {accueil:"Pilotage",resas:"Réservations",finances:"Finances",logement:"Logement"}[tab];
+
+  return (
+    <div className="app">
+      <header className="head">
+        <div><div className="eyebrow">Location courte durée · Cannes</div><h1>{titre}</h1></div>
+        <div className="head-right">
+          <select className="inp inp-year" value={anneeVue} onChange={(e)=>setAnneeVue(+e.target.value)}>
+            {[annee-2,annee-1,annee,annee+1].map((a)=><option key={a} value={a}>{a}</option>)}
+          </select>
+          <span className={"save"+(saved?" ok":"")}>{saved?<Check size={13}/>:"…"}</span>
+        </div>
+      </header>
+      <div className="content">
+        {tab==="accueil" && <Accueil calc={calc} anneeVue={anneeVue} data={data} go={setTab}/>}
+        {tab==="resas" && <Resas data={data} up={up} calc={calc} anneeVue={anneeVue}/>}
+        {tab==="finances" && <Finances data={data} up={up} calc={calc}/>}
+        {tab==="logement" && <Logement data={data} up={up} calc={calc} anneeVue={anneeVue}/>}
+      </div>
+      <nav className="bottom-nav">
+        {NAV.map(([k,l,Icon])=>(
+          <button key={k} className={"nav-btn"+(tab===k?" on":"")} onClick={()=>setTab(k)}>
+            <Icon size={22} strokeWidth={tab===k?2.4:1.8}/><span>{l}</span>
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+// ————— Accueil —————
+function Accueil({calc,anneeVue,data,go}){
+  const maxCA = Math.max(...calc.parMois.map((m)=>m.ca),1);
+  const aRemplacer = data.inventaire.filter((i)=>i.etat==="À remplacer").length;
+  const vide = calc.investissement===0 && data.reservations.length===0;
+  const exporter = ()=>{
+    const lignes=[["Date arrivée","Plateforme","Nuits","Voyageurs","Prix total","Commission","Taxe séjour","Ménage"]];
+    data.reservations.forEach((r)=>lignes.push([r.dateArrivee,r.plateforme,r.nuits,r.voyageurs,r.prixTotal,r.commission,r.taxeSejour,r.menage]));
+    const csv=lignes.map((l)=>l.join(";")).join("\n");
+    const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"});
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="reservations-"+anneeVue+".csv"; a.click(); URL.revokeObjectURL(a.href);
+  };
+  return (
+    <main>
+      {vide && (
+        <div className="card welcome"><h2>Bienvenue 👋</h2>
+          <p>Commencez par renseigner votre bien dans <b>Finances</b> (prix d'achat, charges), puis ajoutez vos <b>Réservations</b>. Le tableau de bord se met à jour automatiquement.</p>
+          <button className="btn btn-primary" onClick={()=>go("finances")}>Configurer mon bien <Chevron size={16}/></button>
+        </div>
+      )}
+      <div className="kpi-hero">
+        <div className="hero-label">Résultat net {anneeVue}</div>
+        <div className={"hero-value "+(calc.net>=0?"pos":"neg")}>{eur(calc.net)}</div>
+        <div className="hero-row">
+          <span><TUp size={14}/> {eur(calc.revenusBruts)} de revenus</span>
+          <span><TDown size={14}/> {eur(calc.chargesTotales)} de charges</span>
+        </div>
+      </div>
+      <div className="kpi-grid">
+        <Kpi label="Remplissage" value={pct(calc.remplissage)} sub={"Jours écoulés : "+pct(calc.remplissageEcoule)} tone="blue"/>
+        <Kpi label="Nuits vendues" value={calc.nuits} sub={calc.nbResas+" réservations"}/>
+        <Kpi label="Prix moyen / nuit" value={eur2(calc.prixNuit)}/>
+        <Kpi label="Rentabilité nette" value={pct(calc.rentaNette)} sub={"Brute : "+pct(calc.rentaBrute)} tone={calc.net>=0?"green":"red"}/>
+      </div>
+      <section className="card"><h2>Activité mensuelle {anneeVue}</h2>
+        <div className="chart">{calc.parMois.map((m,i)=>(
+          <div key={i} className="ch-col" title={MOIS[i]+" : "+eur(m.ca)+" · "+m.nuits+" nuits"}>
+            <div className="ch-zone"><div className="ch-bar" style={{height:(m.ca/maxCA)*100+"%"}}/></div>
+            <span className="ch-mois">{MOIS[i][0]}</span>
+          </div>))}
+        </div>
+        <div className="legend">Hauteur = chiffre d'affaires. Touchez une barre pour le détail.</div>
+      </section>
+      <section className="card"><h2>Synthèse des charges {anneeVue}</h2>
+        <ul className="lines">
+          <li><span>Abonnements (×12)</span><b>{eur(calc.abosMensuel*12)}</b></li>
+          <li><span>Copro, foncière, assurance</span><b>{eur(calc.chargesFixesAn-calc.abosMensuel*12)}</b></li>
+          <li><span>Commissions plateformes</span><b>{eur(calc.commissions)}</b></li>
+          <li><span>Ménage</span><b>{eur(calc.menage)}</b></li>
+          <li><span>Consommables</span><b>{eur(calc.conso)}</b></li>
+          <li className="total"><span>Total</span><b>{eur(calc.chargesTotales)}</b></li>
+          <li className="muted"><span>Taxe de séjour collectée (neutre)</span><b>{eur2(calc.taxesSejour)}</b></li>
+        </ul>
+      </section>
+      {aRemplacer>0 && (
+        <button className="card alert" onClick={()=>go("logement")}>
+          <Alert size={18}/> {aRemplacer} élément{aRemplacer>1?"s":""} de l'inventaire à remplacer <Chevron size={16}/>
+        </button>
+      )}
+      <button className="btn btn-ghost" onClick={exporter}><Download size={16}/> Exporter les réservations (CSV)</button>
+    </main>
+  );
+}
+
+// ————— Réservations —————
+function Resas({data,up,calc,anneeVue}){
+  const p = data.params;
+  const [edit,setEdit] = useState(null);
+  const blank = ()=>({id:uid(),plateforme:"Airbnb",dateArrivee:today(),nuits:2,voyageurs:2,prixTotal:0,menage:0,taxeSejour:0,commission:0,taxeAuto:true});
+  const autoCalc = (f)=>{
+    const commission = Math.round((f.prixTotal||0)*((p.commissions[f.plateforme]??0)/100)*100)/100;
+    let taxeSejour=f.taxeSejour;
+    if(f.taxeAuto){
+      const pnp=f.nuits>0&&f.voyageurs>0?f.prixTotal/f.nuits/f.voyageurs:0;
+      taxeSejour=Math.round(Math.min(pnp*(p.tauxTaxeSejour/100),p.plafondTaxe||Infinity)*f.nuits*f.voyageurs*100)/100;
+    }
+    return {...f,commission,taxeSejour};
+  };
+  const save = ()=>{
+    const exists=data.reservations.some((r)=>r.id===edit.id);
+    const next=exists?data.reservations.map((r)=>r.id===edit.id?edit:r):[...data.reservations,edit];
+    up({reservations:next.sort((a,b)=>a.dateArrivee.localeCompare(b.dateArrivee))}); setEdit(null);
+  };
+  const del = (id)=>{ up({reservations:data.reservations.filter((r)=>r.id!==id)}); setEdit(null); };
+  const list = data.reservations.filter((r)=>new Date(r.dateArrivee).getFullYear()===anneeVue);
+  const set = (k,v)=>setEdit((f)=>autoCalc({...f,[k]:v}));
+  return (
+    <main>
+      <div className="kpi-grid">
+        <Kpi label="Nuits" value={calc.nuits} tone="blue"/>
+        <Kpi label="Remplissage" value={pct(calc.remplissage)}/>
+        <Kpi label="CA brut" value={eur(calc.revenusBruts)}/>
+        <Kpi label="Commissions" value={eur(calc.commissions)} tone="warn"/>
+      </div>
+      <button className="btn btn-primary btn-block" onClick={()=>setEdit(blank())}><Plus size={18}/> Nouvelle réservation</button>
+      {list.length===0 ? (
+        <p className="empty">Aucune réservation en {anneeVue}. Ajoutez votre premier séjour : la commission et la taxe de séjour se calculent automatiquement.</p>
+      ) : (
+        <div className="cards-list">{list.map((r)=>(
+          <button key={r.id} className="resa-card" onClick={()=>setEdit({...r})}>
+            <div className="resa-left">
+              <div className="resa-date">{new Date(r.dateArrivee).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})}</div>
+              <div className="resa-info">{r.plateforme} · {r.nuits} nuit{r.nuits>1?"s":""} · {r.voyageurs} voy.</div>
+            </div>
+            <div className="resa-right">
+              <div className="resa-prix">{eur2(r.prixTotal)}</div>
+              <div className="resa-net">net {eur2((r.prixTotal||0)-(r.commission||0)-(r.menage||0))}</div>
+            </div>
+            <Pencil size={15} className="resa-pen"/>
+          </button>))}
+        </div>
+      )}
+      {edit && (
+        <Sheet title={data.reservations.some((r)=>r.id===edit.id)?"Modifier la réservation":"Nouvelle réservation"} onClose={()=>setEdit(null)}
+          footer={<>
+            {data.reservations.some((r)=>r.id===edit.id) && <button className="btn btn-danger" onClick={()=>del(edit.id)}>Supprimer</button>}
+            <button className="btn btn-primary grow" onClick={save} disabled={!edit.prixTotal||!edit.nuits}>Enregistrer</button>
+          </>}>
+          <div className="form-grid">
+            <Field label="Plateforme"><select className="inp" value={edit.plateforme} onChange={(e)=>set("plateforme",e.target.value)}>{Object.keys(p.commissions).map((k)=><option key={k}>{k}</option>)}</select></Field>
+            <Field label="Date d'arrivée"><input type="date" className="inp" value={edit.dateArrivee} onChange={(e)=>set("dateArrivee",e.target.value)}/></Field>
+            <Field label="Nuits"><Num value={edit.nuits} onChange={(v)=>set("nuits",v)}/></Field>
+            <Field label="Voyageurs"><Num value={edit.voyageurs} onChange={(v)=>set("voyageurs",v)}/></Field>
+            <Field label="Prix total (hors taxe de séjour)" full><Num value={edit.prixTotal} onChange={(v)=>set("prixTotal",v)} step={10}/></Field>
+            <Field label="Coût du ménage"><Num value={edit.menage} onChange={(v)=>set("menage",v)} step={5}/></Field>
+            <Field label={"Commission "+edit.plateforme}><Num value={edit.commission} onChange={(v)=>setEdit((f)=>({...f,commission:v}))} step={0.5}/></Field>
+            <Field label="Taxe de séjour" hint="Souvent collectée et reversée par la plateforme (informatif).">
+              <div className="row-inline">
+                <Num value={edit.taxeSejour} onChange={(v)=>setEdit((f)=>({...f,taxeSejour:v,taxeAuto:false}))} step={0.1}/>
+                <button className="btn btn-mini" onClick={()=>setEdit((f)=>autoCalc({...f,taxeAuto:true}))}>Auto</button>
+              </div>
+            </Field>
+          </div>
+        </Sheet>
+      )}
+    </main>
+  );
+}
+
+// ————— Finances —————
+function Finances({data,up,calc}){
+  const [vue,setVue]=useState("achat");
+  const a=data.achat,c=data.copro,p=data.params;
+  const setA=(k,v)=>up({achat:{...a,[k]:v}});
+  const setC=(k,v)=>up({copro:{...c,[k]:v}});
+  const setAbo=(id,k,v)=>up({abonnements:data.abonnements.map((x)=>x.id===id?{...x,[k]:v}:x)});
+  const setMeuble=(id,k,v)=>up({meubles:data.meubles.map((m)=>m.id===id?{...m,[k]:v}:m)});
+  return (
+    <main>
+      <Seg value={vue} onChange={setVue} options={[["achat","Achat & meubles"],["charges","Charges"],["params","Paramètres"]]}/>
+      {vue==="achat" && (<>
+        <div className="kpi-hero small"><div className="hero-label">Investissement total</div>
+          <div className="hero-value">{eur(calc.investissement)}</div>
+          <div className="hero-row"><span>dont mobilier : {eur(calc.meublesTotal)}</span></div>
+        </div>
+        <section className="card"><h2>Acquisition</h2>
+          <div className="form-grid">
+            <Field label="Prix d'achat"><Num value={a.prixAchat} onChange={(v)=>setA("prixAchat",v)} step={1000}/></Field>
+            <Field label="Frais de notaire"><Num value={a.fraisNotaire} onChange={(v)=>setA("fraisNotaire",v)} step={100}/></Field>
+            <Field label="Frais d'agence"><Num value={a.fraisAgence} onChange={(v)=>setA("fraisAgence",v)} step={100}/></Field>
+            <Field label="Travaux"><Num value={a.travaux} onChange={(v)=>setA("travaux",v)} step={100}/></Field>
+            <Field label="Autres frais" hint="Diagnostics, courtage, déco…"><Num value={a.autres} onChange={(v)=>setA("autres",v)} step={50}/></Field>
+          </div>
+        </section>
+        <section className="card">
+          <div className="card-head"><h2>Mobilier & équipement</h2>
+            <button className="icon-btn" onClick={()=>up({meubles:[...data.meubles,{id:uid(),nom:"",prix:0}]})} aria-label="Ajouter"><Plus size={18}/></button>
+          </div>
+          {data.meubles.length===0 && <p className="empty">Listez chaque meuble acheté (canapé, lit, électroménager…).</p>}
+          {data.meubles.map((m)=>(
+            <div key={m.id} className="row-inline mb">
+              <input className="inp grow" placeholder="Ex. Canapé convertible" value={m.nom} onChange={(e)=>setMeuble(m.id,"nom",e.target.value)}/>
+              <Num value={m.prix} onChange={(v)=>setMeuble(m.id,"prix",v)} style={{width:100}}/>
+              <button className="icon-btn danger" onClick={()=>up({meubles:data.meubles.filter((x)=>x.id!==m.id)})} aria-label="Supprimer"><X size={16}/></button>
+            </div>))}
+        </section>
+      </>)}
+      {vue==="charges" && (<>
+        <section className="card">
+          <div className="card-head"><h2>Abonnements — {eur(calc.abosMensuel)}/mois</h2>
+            <button className="icon-btn" onClick={()=>up({abonnements:[...data.abonnements,{id:uid(),nom:"",montant:0}]})} aria-label="Ajouter"><Plus size={18}/></button>
+          </div>
+          {data.abonnements.map((x)=>(
+            <div key={x.id} className="row-inline mb">
+              <input className="inp grow" placeholder="Ex. EDF, fibre…" value={x.nom} onChange={(e)=>setAbo(x.id,"nom",e.target.value)}/>
+              <Num value={x.montant} onChange={(v)=>setAbo(x.id,"montant",v)} step={0.5} style={{width:84}}/>
+              <span className="suffix">€/mois</span>
+              <button className="icon-btn danger" onClick={()=>up({abonnements:data.abonnements.filter((y)=>y.id!==x.id)})} aria-label="Supprimer"><X size={16}/></button>
+            </div>))}
+          <p className="f-hint">Soit {eur(calc.abosMensuel*12)} par an.</p>
+        </section>
+        <section className="card"><h2>Charges annuelles</h2>
+          <div className="form-grid">
+            <Field label="Copropriété (an)"><Num value={c.chargesAnnuelles} onChange={(v)=>setC("chargesAnnuelles",v)} step={50}/></Field>
+            <Field label="Taxe foncière (an)"><Num value={c.taxeFonciere} onChange={(v)=>setC("taxeFonciere",v)} step={50}/></Field>
+            <Field label="Assurance PNO (an)"><Num value={c.assurance} onChange={(v)=>setC("assurance",v)} step={10}/></Field>
+          </div>
+        </section>
+      </>)}
+      {vue==="params" && (
+        <section className="card"><h2>Taxes & commissions</h2>
+          <div className="form-grid">
+            <Field label="Taxe de séjour (% du prix/nuit)" hint="À Cannes, meublé non classé : % du prix HT par nuit et par personne. Vérifiez le taux en vigueur auprès de la mairie.">
+              <Num value={p.tauxTaxeSejour} onChange={(v)=>up({params:{...p,tauxTaxeSejour:v}})} step={0.1}/>
+            </Field>
+            <Field label="Plafond (€/nuit/pers.)"><Num value={p.plafondTaxe} onChange={(v)=>up({params:{...p,plafondTaxe:v}})} step={0.1}/></Field>
+            {Object.keys(p.commissions).map((k)=>(
+              <Field key={k} label={"Commission "+k+" (%)"}><Num value={p.commissions[k]} onChange={(v)=>up({params:{...p,commissions:{...p.commissions,[k]:v}}})} step={0.5}/></Field>
+            ))}
+          </div>
+          <p className="f-hint">Ces valeurs pré-remplissent chaque nouvelle réservation (modifiables au cas par cas).</p>
+        </section>
+      )}
+    </main>
+  );
+}
+
+// ————— Logement —————
+function Logement({data,up,calc,anneeVue}){
+  const [vue,setVue]=useState("conso");
+  const CATS=["Linge (draps, serviettes)","Produits d'entretien","Vaisselle","Épicerie d'accueil","Autre"];
+  const PIECES=["Séjour","Cuisine","Chambre","Salle de bain","Entrée / autre","Extérieur"];
+  const ETATS=["Neuf","Bon état","Usé","À remplacer"];
+  const [fc,setFc]=useState({nom:"",categorie:CATS[0],prix:0,date:today()});
+  const [fi,setFi]=useState({nom:"",piece:PIECES[0],quantite:1,etat:"Bon état",notes:""});
+  const listConso=data.consommables.filter((c)=>!c.date||new Date(c.date).getFullYear()===anneeVue);
+  const aRemplacer=data.inventaire.filter((i)=>i.etat==="À remplacer").length;
+  return (
+    <main>
+      <Seg value={vue} onChange={setVue} options={[["conso","Consommables"],["inv","État des lieux"]]}/>
+      {vue==="conso" && (<>
+        <div className="kpi-grid">
+          <Kpi label={"Total "+anneeVue} value={eur2(calc.conso)} tone="blue"/>
+          <Kpi label="Achats" value={listConso.length}/>
+        </div>
+        <section className="card"><h2>Ajouter un achat</h2>
+          <div className="form-grid">
+            <Field label="Article" full><input className="inp" placeholder="Ex. Lot de 4 draps housse" value={fc.nom} onChange={(e)=>setFc({...fc,nom:e.target.value})}/></Field>
+            <Field label="Catégorie"><select className="inp" value={fc.categorie} onChange={(e)=>setFc({...fc,categorie:e.target.value})}>{CATS.map((c)=><option key={c}>{c}</option>)}</select></Field>
+            <Field label="Prix"><Num value={fc.prix} onChange={(v)=>setFc({...fc,prix:v})}/></Field>
+            <Field label="Date" full><input type="date" className="inp" value={fc.date} onChange={(e)=>setFc({...fc,date:e.target.value})}/></Field>
+          </div>
+          <button className="btn btn-primary btn-block" disabled={!fc.nom} onClick={()=>{up({consommables:[...data.consommables,{...fc,id:uid()}]});setFc({...fc,nom:"",prix:0});}}><Plus size={16}/> Ajouter</button>
+        </section>
+        <section className="card"><h2>Achats {anneeVue}</h2>
+          {listConso.length===0 ? <p className="empty">Aucun achat : draps, serviettes, produits d'entretien, vaisselle…</p> : (
+            <ul className="lines">{listConso.map((c)=>(
+              <li key={c.id}><span>{c.nom}<small className="muted"> · {c.categorie}{c.date?" · "+new Date(c.date).toLocaleDateString("fr-FR"):""}</small></span>
+                <span className="row-inline"><b>{eur2(c.prix)}</b>
+                  <button className="icon-btn danger" onClick={()=>up({consommables:data.consommables.filter((x)=>x.id!==c.id)})} aria-label="Supprimer"><X size={15}/></button>
+                </span></li>))}
+            </ul>)}
+        </section>
+      </>)}
+      {vue==="inv" && (<>
+        <div className="kpi-grid">
+          <Kpi label="Articles" value={data.inventaire.reduce((s,i)=>s+(i.quantite||0),0)}/>
+          <Kpi label="À remplacer" value={aRemplacer} tone={aRemplacer>0?"red":"green"}/>
+        </div>
+        <section className="card"><h2>Ajouter un élément</h2>
+          <div className="form-grid">
+            <Field label="Élément" full><input className="inp" placeholder="Ex. Assiettes, sèche-cheveux…" value={fi.nom} onChange={(e)=>setFi({...fi,nom:e.target.value})}/></Field>
+            <Field label="Pièce"><select className="inp" value={fi.piece} onChange={(e)=>setFi({...fi,piece:e.target.value})}>{PIECES.map((x)=><option key={x}>{x}</option>)}</select></Field>
+            <Field label="Quantité"><Num value={fi.quantite} onChange={(v)=>setFi({...fi,quantite:v})}/></Field>
+            <Field label="État"><select className="inp" value={fi.etat} onChange={(e)=>setFi({...fi,etat:e.target.value})}>{ETATS.map((x)=><option key={x}>{x}</option>)}</select></Field>
+            <Field label="Notes"><input className="inp" placeholder="Marque…" value={fi.notes} onChange={(e)=>setFi({...fi,notes:e.target.value})}/></Field>
+          </div>
+          <button className="btn btn-primary btn-block" disabled={!fi.nom} onClick={()=>{up({inventaire:[...data.inventaire,{...fi,id:uid()}]});setFi({...fi,nom:"",quantite:1,notes:""});}}><Plus size={16}/> Ajouter à l'inventaire</button>
+        </section>
+        {PIECES.map((piece)=>{
+          const items=data.inventaire.filter((i)=>i.piece===piece);
+          if(!items.length) return null;
+          return (
+            <section className="card" key={piece}><h2>{piece}</h2>
+              <ul className="lines">{items.map((i)=>(
+                <li key={i.id} className={i.etat==="À remplacer"?"warn":""}>
+                  <span>{i.quantite} × {i.nom}{i.notes && <small className="muted"> · {i.notes}</small>}</span>
+                  <span className="row-inline">
+                    <select className="inp inp-mini" value={i.etat} onChange={(e)=>up({inventaire:data.inventaire.map((x)=>x.id===i.id?{...x,etat:e.target.value}:x)})}>{ETATS.map((x)=><option key={x}>{x}</option>)}</select>
+                    <button className="icon-btn danger" onClick={()=>up({inventaire:data.inventaire.filter((x)=>x.id!==i.id)})} aria-label="Supprimer"><X size={15}/></button>
+                  </span>
+                </li>))}
+              </ul>
+            </section>
+          );
+        })}
+      </>)}
+    </main>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
